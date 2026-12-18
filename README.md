@@ -31,19 +31,24 @@ Vivado 2023.1
 # Verilog Code
 4:1 MUX Gate-Level Implementation
 ```
-// Gate Level Modelling - Skeleton
-module mux4_gate (
-    input  wire I0, I1, I2, I3,
-    input  wire S0, S1,
-    output wire Y
+module mux4to1_gate (
+    input I0, I1, I2, I3,
+    input S1, S0,
+    output Y
 );
-    // Declare internal wires
 
-    // Write NOT gates
+wire S1_bar, S0_bar;
+wire W0, W1, W2, W3;
 
-    // Write AND gates
+not (S1_bar, S1);
+not (S0_bar, S0);
 
-    // Write OR gate
+and (W0, I0, S1_bar, S0_bar);
+and (W1, I1, S1_bar, S0);
+and (W2, I2, S1, S0_bar);
+and (W3, I3, S1, S0);
+
+or (Y, W0, W1, W2, W3);
 
 endmodule
 ```
@@ -51,33 +56,61 @@ endmodule
 ```
 // Testbench Skeleton
 `timescale 1ns/1ps
-module tb_mux4_gate;
+module mux4to1_gate_tb;
 
-    // Declare testbench signals
     reg I0, I1, I2, I3;
-    reg S0, S1;
+    reg S1, S0;
     wire Y;
 
     // Instantiate DUT
-    mux4_gate uut (
-        .I0(I0), .I1(I1), .I2(I2), .I3(I3),
-        .S0(S0), .S1(S1),
+    mux4to1_gate uut (
+        .I0(I0),
+        .I1(I1),
+        .I2(I2),
+        .I3(I3),
+        .S1(S1),
+        .S0(S0),
         .Y(Y)
     );
 
     initial begin
-        // Initialize inputs
 
-        // Apply test cases
+        // Input values
+        I0 = 1'b0;
+        I1 = 1'b1;
+        I2 = 1'b0;
+        I3 = 1'b1;
 
-        // Stop simulation
-        #10 $stop;
+        // Select I0
+        S1 = 0; S0 = 0;
+        #10;
+
+        // Select I1
+        S1 = 0; S0 = 1;
+        #10;
+
+        // Select I2
+        S1 = 1; S0 = 0;
+        #10;
+
+        // Select I3
+        S1 = 1; S0 = 1;
+        #10;
+
+        $finish;
+    end
+
+    // Display output
+    initial begin
+        $monitor("Time=%0t | S1=%b S0=%b | I0=%b I1=%b I2=%b I3=%b | Y=%b",
+                 $time, S1, S0, I0, I1, I2, I3, Y);
     end
 
 endmodule
 ```
 # Simulated Output Gate Level Modelling
-______ Here Paste the Simulated output ___________
+<img width="800" height="700" alt="image" src="https://github.com/user-attachments/assets/d913ba77-5119-4a07-b3dd-f4f3d0fbdcdc" />
+
 
 4:1 MUX Data flow Modelling
 ```
@@ -87,7 +120,10 @@ module mux4_dataflow (
     input  wire S0, S1,
     output wire Y
 );
-    // Write assign statement using operators
+    assign Y = (~S1 & ~S0 & I0) |
+           (~S1 &  S0 & I1) |
+           ( S1 & ~S0 & I2) |
+           ( S1 &  S0 & I3);
 
 endmodule
 ```
@@ -95,33 +131,65 @@ endmodule
 ```
 // Testbench Skeleton
 `timescale 1ns/1ps
-module tb_mux4_dataflow;
+module mux4to1_dataflow_tb;
 
-    // Declare testbench signals
     reg I0, I1, I2, I3;
-    reg S0, S1;
+    reg S1, S0;
     wire Y;
 
     // Instantiate DUT
-    mux4_dataflow uut (
-        .I0(I0), .I1(I1), .I2(I2), .I3(I3),
-        .S0(S0), .S1(S1),
+    mux4to1_dataflow uut (
+        .I0(I0),
+        .I1(I1),
+        .I2(I2),
+        .I3(I3),
+        .S1(S1),
+        .S0(S0),
         .Y(Y)
     );
 
     initial begin
-        // Initialize inputs
 
-        // Apply test cases
+        // Give input values
+        I0 = 1'b0;
+        I1 = 1'b1;
+        I2 = 1'b0;
+        I3 = 1'b1;
 
-        // Stop simulation
-        #10 $stop;
+        // Select I0
+        S1 = 1'b0;
+        S0 = 1'b0;
+        #10;
+
+        // Select I1
+        S1 = 1'b0;
+        S0 = 1'b1;
+        #10;
+
+        // Select I2
+        S1 = 1'b1;
+        S0 = 1'b0;
+        #10;
+
+        // Select I3
+        S1 = 1'b1;
+        S0 = 1'b1;
+        #10;
+
+        $finish;
+    end
+
+    // Display results
+    initial begin
+        $monitor("Time=%0t | S1=%b S0=%b | I0=%b I1=%b I2=%b I3=%b | Y=%b",
+                 $time, S1, S0, I0, I1, I2, I3, Y);
     end
 
 endmodule
 ```
 # Simulated Output Dataflow Modelling
-_______ Here Paste the Simulated output ___________
+<img width="800" height="700" alt="image" src="https://github.com/user-attachments/assets/af7b4b46-2bf1-48c1-9115-f921d8eeecb8" />
+
 
 4:1 MUX Behavioral Implementation
 ```
@@ -135,7 +203,13 @@ module mux4_to_1_behavioral (
     output reg Y
 );
     always @(*) begin
-        
+        case ({S1, S0})
+        2'b00: Y = I0;
+        2'b01: Y = I1;
+        2'b10: Y = I2;
+        2'b11: Y = I3;
+        default: Y = 1'b0;
+    endcase
     end
 endmodule
 ```
@@ -143,33 +217,65 @@ endmodule
 ```
 // Testbench Skeleton
 `timescale 1ns/1ps
-module tb_mux4_behavioral;
+module mux4to1_behavioral_tb;
 
-    // Declare testbench signals
     reg I0, I1, I2, I3;
-    reg S0, S1;
+    reg S1, S0;
     wire Y;
 
     // Instantiate DUT
-    mux4_behavioral uut (
-        .I0(I0), .I1(I1), .I2(I2), .I3(I3),
-        .S0(S0), .S1(S1),
+    mux4to1_behavioral uut (
+        .I0(I0),
+        .I1(I1),
+        .I2(I2),
+        .I3(I3),
+        .S1(S1),
+        .S0(S0),
         .Y(Y)
     );
 
     initial begin
-        // Initialize inputs
 
-        // Apply test cases
+        // Input values
+        I0 = 1'b0;
+        I1 = 1'b1;
+        I2 = 1'b0;
+        I3 = 1'b1;
 
-        // Stop simulation
-        #10 $stop;
+        // Select I0
+        S1 = 1'b0;
+        S0 = 1'b0;
+        #10;
+
+        // Select I1
+        S1 = 1'b0;
+        S0 = 1'b1;
+        #10;
+
+        // Select I2
+        S1 = 1'b1;
+        S0 = 1'b0;
+        #10;
+
+        // Select I3
+        S1 = 1'b1;
+        S0 = 1'b1;
+        #10;
+
+        $finish;
+    end
+
+    // Display output
+    initial begin
+        $monitor("Time=%0t | S1=%b S0=%b | I0=%b I1=%b I2=%b I3=%b | Y=%b",
+                 $time, S1, S0, I0, I1, I2, I3, Y);
     end
 
 endmodule
 ```
 # Simulated Output Behavioral Modelling
-_______ Here Paste the Simulated output ___________
+<img width="800" height="700" alt="image" src="https://github.com/user-attachments/assets/c91b109b-9325-4cf3-b6e6-60ac5fd7db2b" />
+
 
 #4:1 MUX Structural Implementation
 ```
